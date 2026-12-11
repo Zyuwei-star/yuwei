@@ -14,7 +14,11 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 # 输出目录：GitHub Actions 中设为 docs/bid，即站点子页面 /bid/
 SITE = os.path.abspath(os.environ.get("OUTPUT_DIR", os.path.join(ROOT, "..", "docs", "bid")))
 DATA_DIR = os.path.join(SITE, "data")
+HISTORY_DIR = os.path.join(SITE, "history")
+ARCHIVE_DIR = os.path.join(SITE, "archive")
 os.makedirs(DATA_DIR, exist_ok=True)
+os.makedirs(HISTORY_DIR, exist_ok=True)
+os.makedirs(ARCHIVE_DIR, exist_ok=True)
 
 CST = timezone(timedelta(hours=8))
 NOW = datetime.now(CST)
@@ -190,13 +194,26 @@ def enrich(item):
     item["sw"] = {"label": sw, "basis": swb}
     item["hx"] = {"label": hx, "basis": hxb}
 
+def enrich_lite(item):
+    """归档页用：只按标题做判断，不抓详情，速度快"""
+    item["detail_excerpt"] = ""
+    item["qualification"] = ""
+    item["budget"] = "—"
+    item["deadline"] = "—"
+    item["consortium"] = "—"
+    nature = project_nature(item["title"], "")
+    item["nature"] = nature
+    sw, swb, hx, hxb = judge(item, nature)
+    item["sw"] = {"label": sw, "basis": swb}
+    item["hx"] = {"label": hx, "basis": hxb}
+
 # ---------------- 渲染 HTML ----------------
 LABEL_CLASS = {"建议": "ok", "跟踪关注": "track", "核实": "check", "不建议": "no"}
 
 def label_html(lbl):
     return f'<span class="pill {LABEL_CLASS.get(lbl,"track")}">{html.escape(lbl)}</span>'
 
-def render(items, info):
+def render(items, info, day_label=None, archive_html=""):
     sw_cnt = {k: 0 for k in LABEL_CLASS}
     hx_cnt = {k: 0 for k in LABEL_CLASS}
     for it in items:
@@ -286,14 +303,23 @@ h2{{font-size:15px;margin:0 0 2px;color:#111}}
 .src{{font-size:11px;color:#9aa0a8;margin-top:10px;word-break:break-all}}
 .src a{{color:#2457c8;text-decoration:none}}
 .empty{{color:#9aa0a8;font-size:13px;padding:18px 0}}
+.histlink{{display:inline-block;margin-top:14px;color:#2457c8;font-size:12px;text-decoration:none;border:1px solid #d7e2f7;border-radius:6px;padding:6px 12px}}
+.hrow{{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #f0f1f3;text-decoration:none;color:#333}}
+.hrow .ht{{font-size:13px;color:#1a4fa0;font-weight:600}}
+.hm{{font-size:11px;color:#9aa0a8;text-align:right}}
+.daygrid{{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}}
+.daychip{{display:flex;justify-content:space-between;align-items:center;border:1px solid #eceff3;border-radius:8px;padding:11px 12px;text-decoration:none;color:#333;background:#fff}}
+.daychip b{{font-size:13px;color:#1a4fa0}}
+.daychip span{{font-size:11px;color:#9aa0a8}}
 footer{{margin-top:28px;color:#b0b4bb;font-size:11px;text-align:center;line-height:1.7}}
+footer a{{color:#2457c8;text-decoration:none}}
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="eyebrow">投标初筛 · 两家公司并行匹配</div>
   <h1>河南招标 · 报名门槛速览</h1>
-  <div class="subline">{TODAY} 期 ｜ 数据源：河南省公共资源交易中心（省本级+全省各地市）（{win_dates}｜{period}） ｜ 自动生成</div>
+  <div class="subline">{day_label or TODAY} 期 ｜ 数据源：河南省公共资源交易中心（省本级+全省各地市）（{win_dates}｜{period}） ｜ 自动生成</div>
   <div class="tip">同一批公告并列两家公司结论：四维 = 南大四维，航信 = 航天信息。每个项目只浏览一次；每天更新同一链接，结论仅供报名初筛，以招标文件为准。</div>
   <hr>
   <h2>今日总览</h2>
@@ -304,14 +330,108 @@ footer{{margin-top:28px;color:#b0b4bb;font-size:11px;text-align:center;line-heig
     <div class="stat"><div class="n g">{hx_cnt.get('建议',0)}</div><div class="l">航信建议</div></div>
   </div>
   <div class="statbar"><span>四维 {statline(sw_cnt)}</span><span>航信 {statline(hx_cnt)}</span></div>
+  <div class="tip" style="margin-top:14px">当前为<b>最新一批</b>结果；历史各批次均独立留档、不会覆盖。<a href="history/index.html" class="histlink">查看历史匹配记录 →</a></div>
   <hr>
   <h2>逐项目结论</h2>
   <div class="h2sub">每个项目只列一次，横向并列两家公司判定</div>
   {projects_html}
+  {archive_html}
   <footer>自动生成 · 结论仅供报名初筛，最终以招标文件原文及证书原件为准<br>数据窗口：{html.escape(win)}</footer>
 </div>
 </body>
 </html>"""
+
+def render_history_index(histories):
+    """渲染历史归档列表页：histories = [(batch, count, sw_ok, hx_ok, rel_path), ...] 已按时间倒序"""
+    rows = []
+    for batch, count, sw_ok, hx_ok, rel in histories:
+        rows.append(
+            f'<a class="hrow" href="{html.escape(rel)}"><span class="hb">{html.escape(batch)}</span>'
+            f'<span class="hm">命中 {count} 条 · 四维建议 {sw_ok} · 航信建议 {hx_ok}</span></a>'
+        )
+    body = "\n".join(rows) if rows else '<div class="empty">暂无历史记录</div>'
+    return f"""<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>历史匹配记录 · 河南招标速览</title>
+<style>
+*{{box-sizing:border-box}}
+body{{margin:0;background:#fff;color:#1f2329;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",Arial,sans-serif;line-height:1.65}}
+.wrap{{max-width:720px;margin:0 auto;padding:22px 18px 60px}}
+.eyebrow{{color:#2457c8;font-size:13px;font-weight:600}}
+h1{{font-size:22px;margin:6px 0 10px;color:#111}}
+.tip{{border-left:3px solid #2457c8;background:#f7f9ff;color:#555b66;font-size:12.5px;padding:9px 12px;margin:14px 0}}
+.back{{color:#2457c8;font-size:12px;text-decoration:none}}
+.hrow{{display:block;padding:12px 0;border-bottom:1px solid #f0f1f3;text-decoration:none;color:#333}}
+.hb{{display:block;font-size:14px;font-weight:600;color:#1a4fa0}}
+.hm{{display:block;font-size:11.5px;color:#9aa0a8;margin-top:2px}}
+.empty{{color:#9aa0a8;font-size:13px;padding:18px 0}}
+</style></head><body><div class="wrap">
+<a class="back" href="../index.html">← 返回最新速览</a>
+<div class="eyebrow">每批次独立留档 · 不被覆盖</div>
+<h1>历史匹配记录</h1>
+<div class="tip">每天 8:45 / 9:00 / 9:15 每个时间点的匹配结果都会单独存档，可随时回看任意一次已匹配过的公告，不会被新一次更新覆盖。</div>
+{body}
+</div></body></html>"""
+
+def render_archive_block(days):
+    """首页底部的近七天归档区块。days = [(日期, 命中数, 相对链接), ...]"""
+    chips = []
+    for d, cnt, rel in days:
+        chips.append(f'<a class="daychip" href="{html.escape(rel)}"><b>{html.escape(d)}</b><span>{cnt} 条</span></a>')
+    chips_html = "\n".join(chips) if chips else '<div class="empty">暂无归档</div>'
+    return f"""
+  <hr>
+  <h2>近七天归档</h2>
+  <div class="h2sub">每天查询结果独立留档，点开可查看当天匹配过的全部公告</div>
+  <div class="daygrid">
+  {chips_html}
+  </div>"""
+
+def render_day_page(day, items, info, has_data):
+    """单日归档页：复用主排版，补一个返回链接"""
+    inner = render(items, info, day_label=day)
+    back = '<div style="max-width:720px;margin:0 auto;padding:14px 18px 0"><a href="../index.html" style="color:#2457c8;font-size:12px;text-decoration:none">← 返回最新速览</a></div>'
+    if not has_data:
+        note = '<div class="tip" style="max-width:720px;margin:0 auto;padding:12px 18px">该日数据源未提供归档，且本地暂无该日运行快照。系统每天运行后会自动累计。</div>'
+    else:
+        note = ""
+    return inner.replace('<div class="wrap">', back + note + '<div class="wrap">', 1)
+
+def build_seven_day_archive():
+    """生成近七天每日归档页，返回首页用的 days 列表"""
+    days = []
+    for i in range(7):
+        d = (NOW - timedelta(days=i)).strftime("%Y-%m-%d")
+        md = fetch(BASE + d + ".md")
+        items, info = [], {"window": "", "keywords": ""}
+        has_data = False
+        if md and not md.startswith("[抓取失败]") and "命中公告" in md:
+            try:
+                info, items = parse_md(md)
+                for it in items:
+                    enrich_lite(it)
+                has_data = True
+            except Exception:
+                has_data = False
+        # 数据源没有时，看本地 history 是否有该日快照
+        if not has_data:
+            snaps = [f for f in os.listdir(HISTORY_DIR) if f.startswith(d) and f.endswith(".json")]
+            if snaps:
+                with open(os.path.join(HISTORY_DIR, snaps[-1]), encoding="utf-8") as f:
+                    payload = json.load(f)
+                items = payload.get("items", [])
+                for it in items:
+                    if "sw" not in it:
+                        enrich_lite(it)
+                info = payload.get("info", info)
+                has_data = True
+        page = render_day_page(d, items, info, has_data)
+        with open(os.path.join(ARCHIVE_DIR, d + ".html"), "w", encoding="utf-8") as f:
+            f.write(page)
+        days.append((d, len(items), "archive/" + d + ".html"))
+        print(f"  归档 {d}: {len(items)} 条" + ("" if has_data else " (无数据)"))
+    return days
 
 def main():
     print(f"[{NOW:%Y-%m-%d %H:%M}] 生成网站 ...")
@@ -329,15 +449,53 @@ def main():
         enrich(it)
         print(f"  - {it['title'][:36]} | 四维:{it['sw']['label']} 航信:{it['hx']['label']}")
 
-    # 保存结构化数据
+    # 保存结构化数据（最新）
     payload = {"generated": NOW.strftime("%Y-%m-%d %H:%M:%S %z"), "info": info, "items": items}
     with open(os.path.join(DATA_DIR, "latest.json"), "w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False, indent=2)
 
+    batch_id = NOW.strftime("%Y-%m-%d_%H%M")
+
+    # 生成近七天归档页，并把归档区块注入首页
+    print("生成近七天归档 ...")
+    days = build_seven_day_archive()
+    archive_html = render_archive_block(days)
+
+    page_html = render(items, info, archive_html=archive_html)
+
+    # 最新页面（始终指向本批次）
     out = os.path.join(SITE, "index.html")
     with open(out, "w", encoding="utf-8") as f:
-        f.write(render(items, info))
+        f.write(page_html)
     print("已生成:", out)
+
+    # 本批次快照独立留档：history/YYYY-MM-DD_HHMM.html + .json（绝不覆盖历史）
+    snap_html = os.path.join(HISTORY_DIR, batch_id + ".html")
+    with open(snap_html, "w", encoding="utf-8") as f:
+        f.write(page_html)
+    with open(os.path.join(HISTORY_DIR, batch_id + ".json"), "w", encoding="utf-8") as f:
+        json.dump(payload, f, ensure_ascii=False, indent=2)
+    print("已留档快照:", snap_html)
+
+    # 重建历史索引页
+    histories = []
+    for fn in sorted(os.listdir(HISTORY_DIR), reverse=True):
+        if not fn.endswith(".json"):
+            continue
+        b = fn[:-5]
+        try:
+            with open(os.path.join(HISTORY_DIR, fn), encoding="utf-8") as f:
+                d = json.load(f)
+            its = d.get("items", [])
+            sw_ok = sum(1 for x in its if x.get("sw", {}).get("label") == "建议")
+            hx_ok = sum(1 for x in its if x.get("hx", {}).get("label") == "建议")
+            histories.append((b.replace("_", " "), len(its), sw_ok, hx_ok, b + ".html"))
+        except Exception:
+            continue
+    hist_index = os.path.join(HISTORY_DIR, "index.html")
+    with open(hist_index, "w", encoding="utf-8") as f:
+        f.write(render_history_index(histories))
+    print("已生成历史索引:", hist_index, f"({len(histories)} 个批次)")
 
 if __name__ == "__main__":
     main()
