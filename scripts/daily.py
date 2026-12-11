@@ -15,7 +15,7 @@ BASE_URL = "http://hnsggzyjy.henan.gov.cn"
 ENDPOINT = BASE_URL + "/EpointWebBuilder/rest/frontAppCustomAction/getPageInfoListNewYzm"
 SITE_GUID = "7eb5f7f1-9041-43ad-8e13-8fcb82ea831a"
 CATEGORIES = [("002001", "工程建设"), ("002002", "政府采购")]
-KEYWORDS = ["信息化", "数字化", "智能化", "云"]
+KEYWORDS = ["信息化", "数字化", "智能化", "云", "数据库", "交调站"]
 TZ8 = timezone(timedelta(hours=8))
 
 INCLUDE_RE = re.compile(r"招标|采购|询价|竞争性磋商|竞争性谈判|资格预审|框架协议")
