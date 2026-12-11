@@ -109,11 +109,16 @@ def keyword_hits(title, body=""):
 def load_seen():
     path = DOCS / "seen.json"
     if not path.exists():
-        return set()
+        return {}
     try:
-        return set(json.loads(path.read_text(encoding="utf-8")))
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if isinstance(data, dict):
+            return data
+        if isinstance(data, list):
+            return {str(x): "1970-01-01" for x in data}
     except Exception:
-        return set()
+        pass
+    return {}
 
 
 def build_report(now, window_start, rows, errors):
@@ -268,7 +273,8 @@ def main():
         if not infourl.startswith("/"):
             continue
         key = row.get("infoid") or infourl
-        if key in seen:
+        seen_date = seen.get(key)
+        if seen_date and seen_date < date_str:
             continue
         direct_hits = keyword_hits(row.get("title", ""), "")
         candidates.append((row, published, direct_hits if direct_hits else None))
@@ -302,8 +308,8 @@ def main():
     (DOCS / "index.html").write_text(page, encoding="utf-8")
     (DOCS / ".nojekyll").write_text("", encoding="utf-8")
     for item in results:
-        seen.add(item["infoid"])
-    (DOCS / "seen.json").write_text(json.dumps(sorted(seen), ensure_ascii=False), encoding="utf-8")
+        seen[item["infoid"]] = date_str
+    (DOCS / "seen.json").write_text(json.dumps(seen, ensure_ascii=False, indent=2), encoding="utf-8")
 
     print("matched=%d errors=%d" % (len(results), len(errors)))
     for err in errors:
