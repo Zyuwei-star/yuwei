@@ -1,9 +1,12 @@
 name: 河南招标日报
 
 on:
-  schedule:
+    schedule:
+    - cron: '30 0 * * *'
+    - cron: '45 0 * * *'
     - cron: '0 1 * * *'
   workflow_dispatch:
+
 
 permissions:
   contents: write
