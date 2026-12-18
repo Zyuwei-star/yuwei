@@ -1,0 +1,77 @@
+{
+  "generated": "2026-12-18 09:57:45 +0800",
+  "info": {
+    "window": "2026-12-17 09:49:44 ~ 2026-12-18 09:49:44（最近 24 小时）",
+    "keywords": "信息化、数字化、智能化、云、数据库、交调站",
+    "exec_time": "2026-12-18 09:49:44（GMT+8）",
+    "source": "2026-12-18.md"
+  },
+  "items": [
+    {
+      "title": "修武县云台山老龙河峡谷漂流项目一期水利工程提水管道采购招标公告",
+      "type": "采购公告",
+      "publish_time": "2026-12-17 16:47:20",
+      "region": "修武县",
+      "hit_keyword": "云（标题）",
+      "url": "http://hnsggzyjy.henan.gov.cn/jyxx/002002/002002001/20261217/3069d1b2-8a35-44cb-97ec-59bcecbc0a03.html",
+      "detail_excerpt": "[详情抓取失败]",
+      "qualification": "",
+      "budget": "未披露",
+      "deadline": "详见公告",
+      "nature": "货物/设备采购",
+      "consortium": "—",
+      "sw": {
+        "label": "核实",
+        "basis": "非设备原厂，需确认设备供货渠道/原厂授权；可承担集成实施部分"
+      },
+      "hx": {
+        "label": "核实",
+        "basis": "CS5/CMMI5，具备数据迁移与集成能力；非设备原厂需厂商合作"
+      }
+    },
+    {
+      "title": "郑州大学信息化办公室、网络管理中心AI算力建设一期算力服务器采购项目-公开招标公告",
+      "type": "采购公告",
+      "publish_time": "2026-12-17 16:05:01",
+      "region": "省本级",
+      "hit_keyword": "信息化（标题）",
+      "url": "http://hnsggzyjy.henan.gov.cn/jyxx/002002/002002001/20261217/63b69a76-8275-4322-8428-a7a5261ac404.html",
+      "detail_excerpt": "[详情抓取失败]",
+      "qualification": "",
+      "budget": "未披露",
+      "deadline": "详见公告",
+      "nature": "信创/信息安全/数据类",
+      "consortium": "—",
+      "sw": {
+        "label": "不建议",
+        "basis": "项目偏信创/密码/数据安全，非公司主业，资质匹配度低"
+      },
+      "hx": {
+        "label": "建议",
+        "basis": "CS5+国家安全可靠重点企业+密码/电子认证，与信创/安全方向高度匹配"
+      }
+    },
+    {
+      "title": "河南省科学技术馆圭表塔及二十四节气科学广场设计施工一体化项目二次公开招标公告",
+      "type": "采购公告",
+      "publish_time": "2026-12-17 15:45:00",
+      "region": "省本级",
+      "hit_keyword": "智能化（正文）",
+      "url": "http://hnsggzyjy.henan.gov.cn/jyxx/002002/002002001/20261217/7b860adc-c859-41f7-9526-8bd9076f66ff.html",
+      "detail_excerpt": "[详情抓取失败]",
+      "qualification": "",
+      "budget": "未披露",
+      "deadline": "详见公告",
+      "nature": "其他信息化项目",
+      "consortium": "—",
+      "sw": {
+        "label": "建议",
+        "basis": "满足政府采购法22条等通用条件"
+      },
+      "hx": {
+        "label": "建议",
+        "basis": "满足通用条件"
+      }
+    }
+  ]
+}
